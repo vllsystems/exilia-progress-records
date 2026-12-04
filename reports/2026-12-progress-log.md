@@ -2,8 +2,8 @@
 
 - **Document type:** Working record for the December progress report
 - **Reporting boundary:** Work recorded after the November report closed on 26 November 2026
-- **Current through:** 3 December 2026
-- **Repositories:** `exilia-protocol`, `exilia-client` (game), `exilia-server`
+- **Current through:** 4 December 2026
+- **Repositories:** `exilia-protocol`, `exilia-client` (game), `exilia-server`, `exilia-documentation`, and `exilia-progress-records`
 
 ## Purpose and update rule
 
@@ -15,13 +15,17 @@ Keep completed, verified, in-progress and deferred work distinct. Record the dat
 
 Since the November report cutoff, the project completed the first authoritative movement milestone, added continuous region-border and collision behavior, brought the first Area of Interest (AOI) replication prototype through a three-repository validation, and validated the first humanoid Idle/Walk presentation. M07 has a locally validated character-entry and persistence path across Unity, the loopback server and PostgreSQL. Its protocol, server and client PRs have since been squash-merged, but same-tag consumer validation and production account authentication remain open. The server remains loopback-only. A unified graybox scene supports local visual checks of movement, collisions, viewport visibility and shadows. The prototype is accepted for its current local test scope; it does not establish a production player cap, final camera specification, or public online service.
 
-The work spans three separate repositories:
+On 3 December, the owner also verified the first world-content fixture: Unity exported Grass/Dirt profiles and a deterministic one-region candidate, the server loaded that candidate and applied the Dirt speed multiplier, and the owner confirmed the client speed diagnostic in Play Mode. This is a small local authoring/runtime smoke. Authored blocker collision, multi-region loading, client map streaming, the proposed unified editor, and production-scale validation remain open.
+
+The runtime implementation spans three repositories; its architecture and monthly evidence are recorded separately:
 
 | Area | Repository | Current state at this log’s cutoff |
 |---|---|---|
 | Shared wire contracts and codecs | `exilia-protocol` | M06 developer-peer wander mode and M07 protocol 1.4 are merged on `main`; local tag `v0.1.0-alpha.6` is present. Package verification passed. |
-| Unity game client | `exilia-client` | M06 Humanoid presentation and M07 character entry are merged on `main`. Unity EditMode passed 23/23 and owner-run entry/relog/failure/recovery checks passed. The current package manifest still points to the local sibling protocol package, so same-tag consumer validation remains open. |
-| Authoritative world simulation | `exilia-server` | M06 closeout, M07 persistence and Roslyn startup configuration are merged on `main`. M07 passed 51/51 server tests and owner-run PostgreSQL create/checkpoint/relog, outage/recovery and restored-database checks. Server remains loopback-only. |
+| Unity game client | `exilia-client` | M06 Humanoid presentation and M07 character entry are merged on `main`. Unity EditMode passed 23/23 and owner-run entry/relog/failure/recovery checks passed. The current package manifest still points to the local sibling protocol package, so same-tag consumer validation remains open. The unmerged `feature/world-content-foundation` branch now contains the first Terrain authoring/export workflow and owner-confirmed speed diagnostic; the unified workspace and client region renderer remain future work. |
+| Authoritative world simulation | `exilia-server` | M06 closeout, M07 persistence and Roslyn startup configuration are merged on `main`. M07 passed 51/51 server tests and owner-run PostgreSQL create/checkpoint/relog, outage/recovery and restored-database checks. The unmerged one-region world-content branch passed the owner's local startup/surface-speed smoke; authored wall collision and region streaming remain open. Server remains loopback-only. |
+| Cross-repository architecture | `exilia-documentation` | The world-content architecture and build plan are maintained on `main`; current implementation evidence and the proposed visual authoring workspace are recorded separately from runtime code. |
+| Monthly evidence | `exilia-progress-records` | This file is the working December report record, updated after the November report closed on 26 November. |
 
 ## Work completed after the November cutoff
 
@@ -212,6 +216,35 @@ The current M03 server already integrates sequenced movement intent, but static 
 #### 2026-12-03 — Roslyn configuration verification status
 
 The server's Roslyn startup-configuration change was subsequently squash-merged as PR #8 and is present on `main`. The owner reported a `dotnet test` attempt that failed to compile `Program.cs` with CS0161. Later `dotnet run --no-build` and HTTP smoke requests returned the expected invalid-name `400` and valid-entry `200` responses on the active listener. Because `--no-build` does not compile the current source, those requests do not establish a clean post-change build or passing test suite. Record a successful build and test run before marking Roslyn verified.
+
+#### 2026-12-03 — World-content authoring and one-region runtime smoke
+
+**Status: First local world-content slice passed the owner-run export and Play Mode smoke; the complete world-authority gate remains open.** The test fixture has reusable Grass/Dirt surface profiles, typed movement-property values, and a hash-addressed `.world` candidate. The server loads the configured single region and uses the authored surface multiplier for movement. This is a 64 m test fixture, not the production island scale.
+
+| Repository | Work recorded | Evidence and limits |
+|---|---|---|
+| `exilia-client` | Added catalog-driven authoring assets, TerrainLayer-to-surface/presentation bindings, placement metadata, a build profile/exporter, and Play Mode diagnostics for server-selected effective speed and actual velocity. The owner brought the Grass/Dirt presentation into `ExiliaWorld` for the connected check. | The owner ran the exporter, repeated the unchanged build, and confirmed the same hash-addressed candidate was reused. An unsupported extra collider was rejected without replacing the previous candidate. The owner reports that the Play Mode speed display worked across the terrain. The exporter remains limited to one Terrain, one support height per X/Z, no holes, a small collider subset, and explicit prototype size caps. No Unity automated test run is recorded for this slice. |
+| `exilia-server` | Added an optional startup reader for one trusted immutable candidate, support-height/surface queries, spawn/movement support checks, and use of typed surface movement multipliers. The fixture uses Dirt `0.75`, Grass `1.0`, and base speed `4 m/s`. | Release build completed with 0 warnings and 0 errors (no tests run). Owner-provided logs confirm the region loaded before UDP startup and character activation on Dirt reported `3 m/s`; the owner reports the Unity diagnostic showed the speed change during Play Mode. Authored wall boxes are loaded/validated but are not used by the movement collision solver. Multi-region loading, authored blocker collision, source/server sample comparisons, and performance measurements remain open. |
+| `exilia-protocol` | No source, wire-contract, package, opcode, fixture, or tag change. Existing local movement state already transports the server-selected speed used by client prediction and diagnostics. | No protocol build or package verification was needed for the Editor-only authoring/export flow. A protocol change is required only if a later feature sends or negotiates world-region data over the network. |
+The broader world-content gate remains open: the authored wall is not used by server movement collision, no client world-region stream/renderer exists, and no large-world sizing, memory, throughput, or production performance result has been measured.
+
+#### 2026-12-04 — Unified World Content workspace proposed
+
+**Status: Design documented; no unified editor implemented.** After the owner verified the first Grass/Dirt export and speed display, the project recorded a proposal to reduce the current multi-Inspector workflow to one Editor-only workspace.
+
+The proposed window centralizes world/catalog/source selection; reusable surface and object definition creation; property editing from typed catalog schemas, with defaults used when overrides are absent; TerrainLayer bindings and painting; scene object placement; source validation; and the existing deterministic exporter. It edits the same Unity assets and scenes rather than creating a parallel database. Stable gameplay IDs remain separate from public presentation keys, and names such as Dirt or Grass must not have hard-coded code paths. New gameplay meanings still require an authoritative server consumer.
+
+The workspace's build action produces an immutable local candidate, displays validation issues and build identity, and opens the output folder. Moving a candidate into trusted server storage remains a separate deployment action; the editor does not live-edit a running server. A custom brush is deferred while the first UI can guide the native Terrain painter. The proposal does not change the `.world` contract or require a protocol change. Future protocol work is limited to a separately reviewed network region-delivery/compatibility contract.
+
+| Repository | Documentation change | Status |
+|---|---|---|
+| `exilia-client` | Recorded the proposed visual workflow, single-source-of-truth rule, editor-only boundary, staged implementation slices, and authoring/export acceptance checks. | Design only; the existing inspectors/exporter remain the current implementation. |
+| `exilia-server` | Recorded the candidate-to-trusted-build boundary and the requirement that only implemented server consumers give typed properties gameplay meaning. | Runtime implementation remains server-authoritative; authored wall collision and multi-region loading remain open. |
+| `exilia-protocol` | Recorded that local authoring/export does not change the wire contract; existing movement state already carries effective speed. | Documentation only; no source, schema, opcode, fixture, package, or tag change. |
+| `exilia-documentation` | Updated the cross-repository architecture and build plan with the current smoke evidence and the proposed workspace design. | Maintained on `main`, as requested. |
+| `exilia-progress-records` | Added the implementation evidence and this proposal to the December working log. | Working report only; no public release claim. |
+
+This design remains separate from the open authority gate: the server has not yet integrated authored wall boxes into movement collision, streamed map presentation to clients, validated multiple regions, or measured production-scale performance.
 
 ### Next reporting boundary
 
